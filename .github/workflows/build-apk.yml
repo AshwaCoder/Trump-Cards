@@ -5,7 +5,7 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
-  workflow_dispatch: # Allows manual trigger from GitHub Actions tab
+  workflow_dispatch:
 
 jobs:
   build:
@@ -15,18 +15,21 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # Removed cache: 'gradle' to prevent the failure
       - name: Set up Java Development Kit (JDK)
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '17'
-          cache: 'gradle'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
           cache: true
+
+      - name: Recreate Android Project Files
+        run: flutter create . --platforms=android
 
       - name: Install Dependencies
         run: flutter pub get
