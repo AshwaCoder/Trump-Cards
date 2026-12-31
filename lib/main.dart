@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:trump_cards_clash/models/card_model.dart';
 
@@ -76,7 +75,9 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
         message = "Clash! Both tied on ${stat.label}. Pot has ${pot.length} cards!";
         isResolving = false;
       });
-      _checkGameOver();
+      if (!_checkGameOver() && !isPlayerTurn) {
+        _executeCpuTurn();
+      }
       return;
     }
 
@@ -87,6 +88,7 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
     }
 
     await Future.delayed(const Duration(milliseconds: 1400));
+    if (!mounted) return;
 
     setState(() {
       playerDeck.removeAt(0);
@@ -114,7 +116,7 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
 
   void _executeCpuTurn() async {
     await Future.delayed(const Duration(seconds: 2));
-    if (cpuDeck.isEmpty) return;
+    if (!mounted || cpuDeck.isEmpty) return;
 
     WrestlerCard cpuCard = cpuDeck.first;
     // Simple AI: pick its highest relative stat
@@ -151,7 +153,14 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(message, style: const TextStyle(fontSize: 22, color: Colors.amber)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 22, color: Colors.amber),
+                ),
+              ),
               const SizedBox(height: 20),
               ElevatedButton(onPressed: _dealCards, child: const Text("Rematch")),
             ],
@@ -195,11 +204,19 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
           // Match Status Banner
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-            color: isPlayerTurn ? Colors.green.withOpacity(0.2) : Colors.red.withOpacity(0.2),
+            color: isPlayerTurn
+                ? Colors.green.withValues(alpha: 0.2)
+                : Colors.red.withValues(alpha: 0.2),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(message, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Flexible(
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
               ],
             ),
           ),
@@ -219,7 +236,11 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
                 ),
                 border: Border.all(color: Colors.amber.shade700, width: 2),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 10, offset: const Offset(0, 4)),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.6),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
                 ],
               ),
               child: Column(
@@ -239,7 +260,6 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
                   // Stat Options List
                   Expanded(
                     child: ListView(
-                      physics: const NeverScrollableScrollPhysics(),
                       children: StatType.values.map((stat) {
                         return Container(
                           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),

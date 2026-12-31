@@ -29,7 +29,7 @@ jobs:
           cache: true
 
       - name: Recreate Android Project Files
-        run: flutter create . --platforms=android
+        run: flutter create . --platforms=android --org com.ashwacoder --project-name trump_cards_clash
 
       - name: Install Dependencies
         run: flutter pub get
@@ -42,4 +42,4 @@ jobs:
         with:
           name: slam-trumps-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 7
+          retention-days: 30
