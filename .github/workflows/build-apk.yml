@@ -3,9 +3,13 @@ name: Build Android APK
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -15,7 +19,6 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # Removed cache: 'gradle' to prevent the failure
       - name: Set up Java Development Kit (JDK)
         uses: actions/setup-java@v4
         with:
@@ -34,12 +37,30 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Debug APK
-        run: flutter build apk --debug
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Prepare APK Filename
+        run: cp build/app/outputs/flutter-apk/app-release.apk SlamTrumps.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: slam-trumps-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: SlamTrumps-apk
+          path: SlamTrumps.apk
           retention-days: 30
+
+      - name: Publish Permanent GitHub Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Direct Android APK download for **Slam Trumps** (commit \`${SHORT_SHA}\`). Download \`SlamTrumps.apk\` below and tap to install."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" SlamTrumps.apk --clobber
+            gh release edit "$RELEASE_TAG" --title "Slam Trumps (${RELEASE_TAG})" --notes "$NOTES" --latest
+          else
+            gh release create "$RELEASE_TAG" SlamTrumps.apk --target "$GITHUB_SHA" --title "Slam Trumps (${RELEASE_TAG})" --notes "$NOTES" --latest
+          fi
