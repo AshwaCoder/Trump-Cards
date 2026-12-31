@@ -14,7 +14,9 @@ class _RosterScreenState extends State<RosterScreen> {
 
   List<WrestlerCard> get _cards {
     final all = WrestlerCard.getFullDeck();
-    final filtered = _filter == null ? all : all.where((c) => c.rarity == _filter).toList();
+    final filtered = _filter == null
+        ? List<WrestlerCard>.from(all)
+        : all.where((c) => c.rarity == _filter).toList();
     filtered.sort((a, b) => b.overallRating.compareTo(a.overallRating));
     return filtered;
   }
