@@ -414,6 +414,9 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
           // Head-to-head clash reveal overlay
           if (pendingClash != null)
             ClashOverlay(
+              key: ValueKey(
+                '${pendingClash!.playerCard.id}-${pendingClash!.cpuCard.id}-$roundCount',
+              ),
               result: pendingClash!,
               onContinue: _advanceAfterClash,
             ),
