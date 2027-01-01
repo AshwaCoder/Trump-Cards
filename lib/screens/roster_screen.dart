@@ -17,7 +17,10 @@ class _RosterScreenState extends State<RosterScreen> {
     final filtered = _filter == null
         ? List<WrestlerCard>.from(all)
         : all.where((c) => c.rarity == _filter).toList();
-    filtered.sort((a, b) => b.overallRating.compareTo(a.overallRating));
+    filtered.sort((a, b) {
+      final cmp = b.overallRating.compareTo(a.overallRating);
+      return cmp != 0 ? cmp : a.rank.compareTo(b.rank);
+    });
     return filtered;
   }
 
@@ -238,18 +241,18 @@ class _RosterTile extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                card.style.label,
+                'Rank #${card.rank} • Age ${card.age}',
                 style: const TextStyle(fontSize: 10, color: Colors.white60),
               ),
               const SizedBox(height: 6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.bolt, size: 12, color: Colors.amber),
+                  const Icon(Icons.workspace_premium, size: 12, color: Colors.amber),
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(
-                      card.signatureMove,
+                      '${card.valueFor(StatType.championships).toStringAsFixed(0)} World Titles',
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 9.5,
