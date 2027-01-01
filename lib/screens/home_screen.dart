@@ -79,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const _RuleLine(
                 number: '3',
-                text: 'Higher value wins every stat — except Matches Lost (marked LOW), where fewer losses win.',
+                text: 'Higher value wins every stat — except Rank and Losses (marked LOW), where the lower value wins.',
               ),
               const _RuleLine(
                 number: '4',

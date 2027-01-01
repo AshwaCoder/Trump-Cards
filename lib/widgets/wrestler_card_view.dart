@@ -108,11 +108,11 @@ class WrestlerCardView extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  card.style.label.toUpperCase(),
+                  'RANK #${card.rank}',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
                     color: Colors.white70,
                   ),
@@ -188,18 +188,18 @@ class WrestlerCardView extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      card.alias,
+                      'Age ${card.age} • ${card.weightLbs} lbs',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: borderColor.withValues(alpha: 0.9),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'From ${card.origin}',
+                      'Loss rate ${card.lossPct.toStringAsFixed(2)}%',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -333,11 +333,11 @@ class WrestlerCardView extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.bolt, size: 14, color: Colors.amber),
-          const SizedBox(width: 5),
+          const Icon(Icons.bar_chart, size: 14, color: Colors.amber),
+          const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'FINISHER: ${card.signatureMove.toUpperCase()}',
+              'LOSS ${card.lossPct.toStringAsFixed(2)}%  •  ${card.weightLbs} LBS  •  AGE ${card.age}',
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 10,
