@@ -127,7 +127,9 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
         case ClashOutcome.tie:
           pot.addAll([clash.playerCard, clash.cpuCard]);
           widget.sessionStats.recordRoundTie();
-          message = 'Tie on ${clash.stat.label}! Pot holds ${pot.length} cards.';
+          message = isPlayerTurn
+              ? 'Tie on ${clash.stat.label}! Pot: ${pot.length} — pick a stat.'
+              : 'Tie on ${clash.stat.label}! Pot: ${pot.length} — tap Next Clash.';
           break;
         case ClashOutcome.playerWin:
           playerDeck.addAll([clash.playerCard, clash.cpuCard, ...pot]);
@@ -146,18 +148,14 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
           roundsLost++;
           currentStreak = 0;
           widget.sessionStats.recordRoundLoss();
-          message = 'CPU won! Opponent is picking...';
+          message = 'CPU\'s turn — tap Next Clash when ready.';
           break;
       }
 
       isResolving = false;
     });
 
-    if (_checkGameOver()) return;
-
-    if (!isPlayerTurn) {
-      _executeCpuTurn();
-    }
+    _checkGameOver();
   }
 
   StatType _chooseCpuStat(WrestlerCard cpuCard) {
@@ -183,12 +181,11 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
     }
   }
 
-  void _executeCpuTurn() async {
-    await Future.delayed(const Duration(milliseconds: 1100));
-    if (!mounted || isGameOver || cpuDeck.isEmpty || playerDeck.isEmpty || pendingClash != null) {
-      return;
-    }
+  void _onTriggerCpuTurn() {
+    if (isPlayerTurn || isResolving || isGameOver || pendingClash != null) return;
+    if (cpuDeck.isEmpty || playerDeck.isEmpty) return;
 
+    HapticFeedback.lightImpact();
     final bestStat = _chooseCpuStat(cpuDeck.first);
     _resolveRound(bestStat, pickedByPlayer: false);
   }
@@ -365,13 +362,10 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (!isPlayerTurn && pendingClash == null) ...[
-                        const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Color(0xFFFF5252),
-                          ),
+                        const Icon(
+                          Icons.smart_toy,
+                          size: 16,
+                          color: Color(0xFFFF8A80),
                         ),
                         const SizedBox(width: 8),
                       ],
@@ -395,7 +389,12 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
                 // Active player card
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      6,
+                      16,
+                      !isPlayerTurn && pendingClash == null ? 6 : 12,
+                    ),
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 260),
                       child: WrestlerCardView(
@@ -407,6 +406,36 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
                     ),
                   ),
                 ),
+
+                // Manual trigger for CPU turn
+                if (!isPlayerTurn && pendingClash == null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton.icon(
+                        onPressed: _onTriggerCpuTurn,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF5252),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 4,
+                        ),
+                        icon: const Icon(Icons.arrow_forward, size: 20),
+                        label: const Text(
+                          'NEXT CLASH',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
