@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum StatType {
   rank('Rank', '', true, Icons.military_tech, 1, 50),
@@ -1224,25 +1225,134 @@ class WrestlerCard {
   static List<WrestlerCard> getSampleDeck() => getFullDeck();
 }
 
-class SessionStats {
-  int matchesPlayed = 0;
+class SessionStats extends ChangeNotifier {
+  static const _kWins = 'stats_wins';
+  static const _kLosses = 'stats_losses';
+  static const _kDraws = 'stats_draws';
+  static const _kCurrentStreak = 'stats_current_streak';
+  static const _kBestStreak = 'stats_best_streak';
+  static const _kRoundsWon = 'stats_rounds_won';
+  static const _kRoundsLost = 'stats_rounds_lost';
+  static const _kRoundsTied = 'stats_rounds_tied';
+  static const _kCurrentRoundStreak = 'stats_current_round_streak';
+  static const _kBestRoundStreak = 'stats_best_round_streak';
+
   int wins = 0;
   int losses = 0;
+  int draws = 0;
   int currentStreak = 0;
   int bestStreak = 0;
 
+  int roundsWon = 0;
+  int roundsLost = 0;
+  int roundsTied = 0;
+  int currentRoundStreak = 0;
+  int bestRoundStreak = 0;
+
+  bool isLoaded = false;
+
+  int get matchesPlayed => wins + losses + draws;
+  int get roundsPlayed => roundsWon + roundsLost + roundsTied;
+
+  Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      wins = prefs.getInt(_kWins) ?? 0;
+      losses = prefs.getInt(_kLosses) ?? 0;
+      draws = prefs.getInt(_kDraws) ?? 0;
+      currentStreak = prefs.getInt(_kCurrentStreak) ?? 0;
+      bestStreak = prefs.getInt(_kBestStreak) ?? 0;
+
+      roundsWon = prefs.getInt(_kRoundsWon) ?? 0;
+      roundsLost = prefs.getInt(_kRoundsLost) ?? 0;
+      roundsTied = prefs.getInt(_kRoundsTied) ?? 0;
+      currentRoundStreak = prefs.getInt(_kCurrentRoundStreak) ?? 0;
+      bestRoundStreak = prefs.getInt(_kBestRoundStreak) ?? 0;
+    } catch (_) {
+      // Keep in-memory defaults if device storage is unavailable.
+    } finally {
+      isLoaded = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _save() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_kWins, wins);
+      await prefs.setInt(_kLosses, losses);
+      await prefs.setInt(_kDraws, draws);
+      await prefs.setInt(_kCurrentStreak, currentStreak);
+      await prefs.setInt(_kBestStreak, bestStreak);
+
+      await prefs.setInt(_kRoundsWon, roundsWon);
+      await prefs.setInt(_kRoundsLost, roundsLost);
+      await prefs.setInt(_kRoundsTied, roundsTied);
+      await prefs.setInt(_kCurrentRoundStreak, currentRoundStreak);
+      await prefs.setInt(_kBestRoundStreak, bestRoundStreak);
+    } catch (_) {
+      // Keep stats active in memory if persistence fails.
+    }
+  }
+
+  void recordRoundWin() {
+    roundsWon++;
+    currentRoundStreak++;
+    if (currentRoundStreak > bestRoundStreak) {
+      bestRoundStreak = currentRoundStreak;
+    }
+    notifyListeners();
+    _save();
+  }
+
+  void recordRoundLoss() {
+    roundsLost++;
+    currentRoundStreak = 0;
+    notifyListeners();
+    _save();
+  }
+
+  void recordRoundTie() {
+    roundsTied++;
+    notifyListeners();
+    _save();
+  }
+
   void recordWin() {
-    matchesPlayed++;
     wins++;
     currentStreak++;
     if (currentStreak > bestStreak) {
       bestStreak = currentStreak;
     }
+    notifyListeners();
+    _save();
   }
 
   void recordLoss() {
-    matchesPlayed++;
     losses++;
     currentStreak = 0;
+    notifyListeners();
+    _save();
+  }
+
+  void recordDraw() {
+    draws++;
+    notifyListeners();
+    _save();
+  }
+
+  Future<void> reset() async {
+    wins = 0;
+    losses = 0;
+    draws = 0;
+    currentStreak = 0;
+    bestStreak = 0;
+    roundsWon = 0;
+    roundsLost = 0;
+    roundsTied = 0;
+    currentRoundStreak = 0;
+    bestRoundStreak = 0;
+    notifyListeners();
+    await _save();
   }
 }

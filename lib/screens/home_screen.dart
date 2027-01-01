@@ -15,6 +15,18 @@ class _HomeScreenState extends State<HomeScreen> {
   DeckSize _selectedDeckSize = DeckSize.standard;
   Difficulty _selectedDifficulty = Difficulty.pro;
 
+  @override
+  void initState() {
+    super.initState();
+    _sessionStats.load();
+  }
+
+  @override
+  void dispose() {
+    _sessionStats.dispose();
+    super.dispose();
+  }
+
   void _startGame() async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -26,6 +38,32 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (mounted) setState(() {});
+  }
+
+  Future<void> _confirmResetStats() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF141622),
+        title: const Text('Reset Stats?'),
+        content: const Text(
+          'This will clear your saved match and round wins, losses, and streaks.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Reset', style: TextStyle(color: Color(0xFFFF5252))),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _sessionStats.reset();
+    }
   }
 
   void _openRoster() {
@@ -172,38 +210,133 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 22),
 
-                // Session record strip
-                if (_sessionStats.matchesPlayed > 0) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF151824),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white12),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _MiniStat(
-                          label: 'WINS',
-                          value: '${_sessionStats.wins}',
-                          color: const Color(0xFF00E676),
-                        ),
-                        _MiniStat(
-                          label: 'LOSSES',
-                          value: '${_sessionStats.losses}',
-                          color: const Color(0xFFFF5252),
-                        ),
-                        _MiniStat(
-                          label: 'BEST STREAK',
-                          value: '${_sessionStats.bestStreak}',
-                          color: Colors.amber,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                ],
+                // Saved stats card (always visible & updated live)
+                ListenableBuilder(
+                  listenable: _sessionStats,
+                  builder: (context, _) {
+                    return Container(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF151824),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.emoji_events, size: 15, color: Colors.amber),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'YOUR RECORD',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.0,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                              const Spacer(),
+                              if (_sessionStats.matchesPlayed > 0 || _sessionStats.roundsPlayed > 0)
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: _confirmResetStats,
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    child: Text(
+                                      'RESET',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white54,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'MATCHES',
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.9,
+                              color: Colors.white38,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _MiniStat(
+                                label: 'WINS',
+                                value: '${_sessionStats.wins}',
+                                color: const Color(0xFF00E676),
+                              ),
+                              _MiniStat(
+                                label: 'LOSSES',
+                                value: '${_sessionStats.losses}',
+                                color: const Color(0xFFFF5252),
+                              ),
+                              _MiniStat(
+                                label: 'STREAK',
+                                value: '${_sessionStats.currentStreak}',
+                                color: Colors.orangeAccent,
+                              ),
+                              _MiniStat(
+                                label: 'BEST',
+                                value: '${_sessionStats.bestStreak}',
+                                color: Colors.amber,
+                              ),
+                            ],
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 10),
+                            child: Divider(height: 1, color: Colors.white10),
+                          ),
+                          const Text(
+                            'ROUND CLASHES',
+                            style: TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.9,
+                              color: Colors.white38,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _MiniStat(
+                                label: 'WON',
+                                value: '${_sessionStats.roundsWon}',
+                                color: const Color(0xFF69F0AE),
+                              ),
+                              _MiniStat(
+                                label: 'LOST',
+                                value: '${_sessionStats.roundsLost}',
+                                color: const Color(0xFFFF8A80),
+                              ),
+                              _MiniStat(
+                                label: 'STREAK',
+                                value: '${_sessionStats.currentRoundStreak}',
+                                color: Colors.orangeAccent,
+                              ),
+                              _MiniStat(
+                                label: 'BEST',
+                                value: '${_sessionStats.bestRoundStreak}',
+                                color: Colors.amber,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 18),
 
                 // Setup card
                 Container(

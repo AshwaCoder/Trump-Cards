@@ -36,8 +36,10 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
 
   int roundCount = 0;
   int roundsWon = 0;
+  int roundsLost = 0;
   int currentStreak = 0;
   int longestStreak = 0;
+  bool _matchRecorded = false;
   String message = 'Your turn! Tap a stat to challenge.';
 
   @override
@@ -62,8 +64,10 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
       pendingClash = null;
       roundCount = 0;
       roundsWon = 0;
+      roundsLost = 0;
       currentStreak = 0;
       longestStreak = 0;
+      _matchRecorded = false;
       message = 'Your turn! Tap a stat to challenge.';
     });
   }
@@ -122,6 +126,7 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
       switch (clash.outcome) {
         case ClashOutcome.tie:
           pot.addAll([clash.playerCard, clash.cpuCard]);
+          widget.sessionStats.recordRoundTie();
           message = 'Tie on ${clash.stat.label}! Pot holds ${pot.length} cards.';
           break;
         case ClashOutcome.playerWin:
@@ -131,13 +136,16 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
           roundsWon++;
           currentStreak++;
           if (currentStreak > longestStreak) longestStreak = currentStreak;
+          widget.sessionStats.recordRoundWin();
           message = 'You won! Your turn — pick a stat.';
           break;
         case ClashOutcome.cpuWin:
           cpuDeck.addAll([clash.playerCard, clash.cpuCard, ...pot]);
           pot.clear();
           isPlayerTurn = false;
+          roundsLost++;
           currentStreak = 0;
+          widget.sessionStats.recordRoundLoss();
           message = 'CPU won! Opponent is picking...';
           break;
       }
@@ -186,7 +194,10 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
   }
 
   bool _checkGameOver() {
+    if (_matchRecorded) return true;
     if (playerDeck.isEmpty && cpuDeck.isEmpty) {
+      _matchRecorded = true;
+      widget.sessionStats.recordDraw();
       setState(() {
         isGameOver = true;
         isDraw = true;
@@ -194,6 +205,7 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
       });
       return true;
     } else if (playerDeck.isEmpty) {
+      _matchRecorded = true;
       widget.sessionStats.recordLoss();
       setState(() {
         isGameOver = true;
@@ -202,6 +214,7 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
       });
       return true;
     } else if (cpuDeck.isEmpty) {
+      _matchRecorded = true;
       widget.sessionStats.recordWin();
       setState(() {
         isGameOver = true;
@@ -476,12 +489,30 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: Colors.white10),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    child: Column(
                       children: [
-                        _ResultStat(label: 'ROUNDS', value: '$roundCount'),
-                        _ResultStat(label: 'WON', value: '$roundsWon'),
-                        _ResultStat(label: 'BEST STREAK', value: '$longestStreak'),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _ResultStat(label: 'ROUNDS', value: '$roundCount'),
+                            _ResultStat(label: 'WON', value: '$roundsWon'),
+                            _ResultStat(label: 'LOST', value: '$roundsLost'),
+                            _ResultStat(label: 'STREAK', value: '$longestStreak'),
+                          ],
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 10),
+                          child: Divider(height: 1, color: Colors.white10),
+                        ),
+                        Text(
+                          'Overall: ${widget.sessionStats.wins}W • ${widget.sessionStats.losses}L • Match Streak ${widget.sessionStats.currentStreak} (Best ${widget.sessionStats.bestStreak})',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white60,
+                          ),
+                        ),
                       ],
                     ),
                   ),
