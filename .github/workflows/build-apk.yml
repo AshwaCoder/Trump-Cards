@@ -34,6 +34,12 @@ jobs:
       - name: Recreate Android Project Files
         run: flutter create . --platforms=android --org com.ashwacoder --project-name trump_cards_clash
 
+      - name: Apply App Icon and Display Name
+        run: |
+          cp -r assets/android_icon/* android/app/src/main/res/
+          sed -i 's/android:label="trump_cards_clash"/android:label="WWF Trump Cards"/' android/app/src/main/AndroidManifest.xml
+          grep -n 'android:label=' android/app/src/main/AndroidManifest.xml
+
       - name: Install Dependencies
         run: flutter pub get
 
@@ -57,10 +63,10 @@ jobs:
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'latest' }}
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
-          NOTES="Direct Android APK download for **Slam Trumps** (commit \`${SHORT_SHA}\`). Download \`SlamTrumps.apk\` below and tap to install."
+          NOTES="Direct Android APK download for **WWF Trump Cards** (commit \`${SHORT_SHA}\`). Download \`SlamTrumps.apk\` below and tap to install."
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" SlamTrumps.apk --clobber
-            gh release edit "$RELEASE_TAG" --title "Slam Trumps (${RELEASE_TAG})" --notes "$NOTES" --latest
+            gh release edit "$RELEASE_TAG" --title "WWF Trump Cards (${RELEASE_TAG})" --notes "$NOTES" --latest
           else
-            gh release create "$RELEASE_TAG" SlamTrumps.apk --target "$GITHUB_SHA" --title "Slam Trumps (${RELEASE_TAG})" --notes "$NOTES" --latest
+            gh release create "$RELEASE_TAG" SlamTrumps.apk --target "$GITHUB_SHA" --title "WWF Trump Cards (${RELEASE_TAG})" --notes "$NOTES" --latest
           fi

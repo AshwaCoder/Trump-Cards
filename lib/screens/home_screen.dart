@@ -188,12 +188,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'SLAM TRUMPS',
+                  'WWF TRUMP CARDS',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 34,
+                    fontSize: 28,
                     fontWeight: FontWeight.w900,
-                    letterSpacing: 2.0,
+                    letterSpacing: 1.4,
                     color: Colors.amber,
                   ),
                 ),

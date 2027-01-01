@@ -242,8 +242,8 @@ class _GameArenaScreenState extends State<GameArenaScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'SLAM TRUMPS',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1.0),
+              'WWF TRUMP CARDS',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 0.8),
             ),
             Text(
               '${widget.deckSize.label} • ${widget.difficulty.label} • Round ${roundCount + 1}',
